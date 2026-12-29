@@ -20,7 +20,8 @@ class BlockStep(BaseStep):
             return StepResult(abort=True, msg=f"已拦截超时消息: {ctx.plain}")
 
     async def _block_reread(self, ctx: OutContext) -> StepResult | None:
-        if not self.cfg.block_reread:
+        # 私聊没有群号，不能共用空群号的缓存。纯媒体消息也没有可比较的正文。
+        if not self.cfg.block_reread or not ctx.gid or not ctx.plain.strip():
             return None
         if ctx.plain in ctx.group.bot_msgs:
             ctx.event.set_result(ctx.event.plain_result(""))
@@ -47,7 +48,7 @@ class BlockStep(BaseStep):
             if result is not None:
                 return result
 
-        if ctx.is_llm:
+        if ctx.is_llm and ctx.gid and ctx.plain.strip():
             ctx.group.bot_msgs.append(ctx.plain)
 
         return StepResult()
